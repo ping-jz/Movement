@@ -459,6 +459,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   maxSpeed: 10
   maxAcceleration: 10
+  maxAirAcceleration: 1
+  jumpHeight: 2
+  maxAirJumps: 2
 --- !u!54 &188773141
 Rigidbody:
   m_ObjectHideFlags: 0
