@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.ProBuilder.Shapes;
 
 namespace MovementPhysics
 {
@@ -15,17 +16,30 @@ namespace MovementPhysics
         float jumpHeight = 2f;
         [SerializeField, Range(0, 5)]
         int maxAirJumps = 2;
+        [SerializeField, Range(0f, 90f)]
+        float maxGroundAngle = 25f;
+
+        float minGroundDotProduct;
 
         //当前速度和方向
         Vector3 velocity, desiredVelocity;
-        bool desiredJump, onGround;
+        Vector3 contactNormal;
+        bool desiredJump;
         Rigidbody body;
         int jumpPhase;
+        int groundContactCount;
 
+        bool OnGround => groundContactCount > 0;
+
+        void OnValidate()
+        {
+            minGroundDotProduct = Mathf.Cos(maxGroundAngle * Mathf.Deg2Rad);
+        }
 
         void Awake()
         {
             body = GetComponent<Rigidbody>();
+            OnValidate();
         }
 
         void Update()
@@ -43,29 +57,35 @@ namespace MovementPhysics
         void FixedUpdate()
         {
             UpdateState();
-            //假设加速为每秒X米
-            float acceleration = onGround ? maxAcceleration : maxAirAcceleration;
-            float maxSpeedChange = acceleration * Time.deltaTime;
-            //t:流逝的事件 a:加速度 Pn:当前位置 Pn+1:新的位置
-            //计算移动速度，公式为：Pn+1=Pn+at
-            velocity.x = Mathf.MoveTowards(velocity.x, desiredVelocity.x, maxSpeedChange);
-            velocity.z = Mathf.MoveTowards(velocity.z, desiredVelocity.z, maxSpeedChange);
+            AdjustVelocity();
+
+            // GetComponent<Renderer>().material.SetColor(
+            //     "_BaseColor", Color.white * (groundContactCount * 0.25f)
+            // );
+
             if (desiredJump)
             {
                 desiredJump = false;
                 Jump();
             }
-
             body.linearVelocity = velocity;
-            onGround = false;
+            ClearState();
         }
 
         void UpdateState()
         {
             velocity = body.linearVelocity;
-            if (onGround)
+            if (OnGround)
             {
                 jumpPhase = 0;
+                if (groundContactCount > 1)
+                {
+                    contactNormal.Normalize();
+                }
+            }
+            else
+            {
+                contactNormal = Vector3.up;
             }
         }
 
@@ -74,16 +94,46 @@ namespace MovementPhysics
         /// </summary>
         void Jump()
         {
-            if (onGround || jumpPhase < maxAirJumps)
+            if (OnGround || jumpPhase < maxAirJumps)
             {
                 float jumpSpeed = Mathf.Sqrt(-2f * Physics.gravity.y * jumpHeight);
-                if (velocity.y > 0f)
+                float alignendSpped = Vector3.Dot(velocity, contactNormal);
+                if (alignendSpped > 0f)
                 {
-                    jumpSpeed = Mathf.Max(jumpSpeed - velocity.y, 0f);
+                    jumpSpeed = Mathf.Max(jumpSpeed - alignendSpped, 0f);
                 }
-                velocity.y += jumpSpeed;
+                velocity += contactNormal * jumpSpeed;
                 jumpPhase += 1;
             }
+        }
+
+        Vector3 ProjectOnContactPlane(Vector3 vector)
+        {
+            return vector - contactNormal * Vector3.Dot(vector, contactNormal);
+        }
+
+        void AdjustVelocity()
+        {
+            Vector3 xAxis = ProjectOnContactPlane(Vector3.right).normalized;
+            Vector3 zAxis = ProjectOnContactPlane(Vector3.forward).normalized;
+
+            float currentX = Vector3.Dot(velocity, xAxis);
+            float currentZ = Vector3.Dot(velocity, zAxis);
+
+            //假设加速为每秒X米
+            float acceleration = OnGround ? maxAcceleration : maxAirAcceleration;
+            float maxSpeedChange = acceleration * Time.deltaTime;
+
+            float newX = Mathf.MoveTowards(currentX, desiredVelocity.x, maxSpeedChange);
+            float newZ = Mathf.MoveTowards(currentZ, desiredVelocity.z, maxSpeedChange);
+
+            velocity += xAxis * (newX - currentX) + zAxis * (newZ - currentZ);
+        }
+
+        void ClearState()
+        {
+            groundContactCount = 0;
+            contactNormal = Vector3.zero;
         }
 
         void OnCollisionEnter(Collision collision)
@@ -101,7 +151,11 @@ namespace MovementPhysics
             foreach (ContactPoint point in collision.contacts)
             {
                 Vector3 normal = point.normal;
-                onGround |= normal.y >= 0.9f;
+                if (normal.y >= minGroundDotProduct)
+                {
+                    groundContactCount += 1;
+                    contactNormal += normal;
+                }
             }
         }
     }
