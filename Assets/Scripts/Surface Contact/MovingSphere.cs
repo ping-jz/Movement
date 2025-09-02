@@ -18,15 +18,15 @@ namespace SurfaceContact
         [SerializeField, Range(0, 5)]
         int maxAirJumps = 2;
         [SerializeField, Range(0f, 90f)]
-        float maxGroundAngle = 25f;
+        float maxGroundAngle = 25f, maxStairsAngle = 50f;
         [SerializeField, Range(0f, 100f)]
         float maxSnapSpeed = 100f;
         [SerializeField, Min(0f)]
         float probeDistance = 1f;
         [SerializeField]
-        LayerMask probeMask = -1;
+        LayerMask probeMask = -1, stairsMask = -1;
 
-        float minGroundDotProduct;
+        float minGroundDotProduct, minStairDotProduct;
 
         //当前速度和方向
         Vector3 velocity, desiredVelocity;
@@ -42,8 +42,8 @@ namespace SurfaceContact
 
         void OnValidate()
         {
-
             minGroundDotProduct = Mathf.Cos(maxGroundAngle * Mathf.Deg2Rad);
+            minStairDotProduct = Mathf.Cos(maxStairsAngle * Mathf.Deg2Rad);
         }
 
         void Awake()
@@ -124,7 +124,7 @@ namespace SurfaceContact
                 return false;
             }
 
-            if (hit.normal.y < minGroundDotProduct)
+            if (hit.normal.y < GetMinDot(hit.collider.gameObject.layer))
             {
                 return false;
             }
@@ -166,6 +166,11 @@ namespace SurfaceContact
             return vector - contactNormal * Vector3.Dot(vector, contactNormal);
         }
 
+        float GetMinDot(int layer)
+        {
+            return (stairsMask & (1 << layer)) == 0 ? minGroundDotProduct : minStairDotProduct;
+        }
+
         void AdjustVelocity()
         {
             Vector3 xAxis = ProjectOnContactPlane(Vector3.right).normalized;
@@ -202,10 +207,11 @@ namespace SurfaceContact
 
         void EvaluateCollision(Collision collision)
         {
+            float minDot = GetMinDot(collision.gameObject.layer);
             foreach (ContactPoint point in collision.contacts)
             {
                 Vector3 normal = point.normal;
-                if (normal.y >= minGroundDotProduct)
+                if (normal.y >= minDot)
                 {
                     groundContactCount += 1;
                     contactNormal += normal;

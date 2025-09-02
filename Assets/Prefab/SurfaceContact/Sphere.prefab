@@ -263,3 +263,12 @@ MonoBehaviour:
   jumpHeight: 2
   maxAirJumps: 2
   maxGroundAngle: 25
+  maxStairsAngle: 66.3
+  maxSnapSpeed: 100
+  probeDistance: 1
+  probeMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  stairsMask:
+    serializedVersion: 2
+    m_Bits: 256
