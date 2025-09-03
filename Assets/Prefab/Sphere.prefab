@@ -13,8 +13,8 @@ GameObject:
   - component: {fileID: 3189391717072772182}
   - component: {fileID: 2212534072624425831}
   - component: {fileID: 555515265411738172}
-  - component: {fileID: 8368364709315746733}
   - component: {fileID: 3603190582900550472}
+  - component: {fileID: 8993500132009723132}
   m_Layer: 0
   m_Name: Sphere
   m_TagString: Untagged
@@ -218,24 +218,6 @@ TrailRenderer:
   m_Autodestruct: 0
   m_Emitting: 1
   m_ApplyActiveColorSpace: 1
---- !u!114 &8368364709315746733
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8640883208553269325}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2a7d483a2df40e34b9ceafbfd538c24c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  maxSpeed: 10
-  maxAcceleration: 100
-  maxAirAcceleration: 1
-  jumpHeight: 2
-  maxAirJumps: 2
-  maxGroundAngle: 40
 --- !u!54 &3603190582900550472
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -263,3 +245,30 @@ Rigidbody:
   m_Interpolate: 0
   m_Constraints: 112
   m_CollisionDetection: 0
+--- !u!114 &8993500132009723132
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8640883208553269325}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2c0d13546bbe92548b223303222f4b4e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  maxSpeed: 10
+  maxAcceleration: 10
+  maxAirAcceleration: 1
+  jumpHeight: 2
+  maxAirJumps: 2
+  maxGroundAngle: 25
+  maxStairsAngle: 50
+  maxSnapSpeed: 100
+  probeDistance: 1
+  probeMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  stairsMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
