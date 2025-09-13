@@ -1823,6 +1823,7 @@ MonoBehaviour:
   focus: {fileID: 1919462817}
   distance: 5
   focusRadius: 1
+  focusCentering: 0.5
 --- !u!1001 &1919462816
 PrefabInstance:
   m_ObjectHideFlags: 0

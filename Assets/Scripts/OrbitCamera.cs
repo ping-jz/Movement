@@ -14,20 +14,75 @@ public class OrbitCamera : MonoBehaviour
     float focusRadius = 1f;
     [SerializeField, Range(0f, 1f)]
     float focusCentering = 0.5f;
+    [SerializeField, Range(1f, 360f)]
+    float rotationSpeed = 90f;
+    [SerializeField, Range(-89f, 89f)]
+    float minVerticalAngle = -30f, maxVerticalAngle = 60f;
 
+    Vector2 orbitAngles = new Vector2(45f, 0f);
     Vector3 focusPoint;
 
 
     void Awake()
     {
         UpdateFoucesPoint();
+        transform.localRotation = Quaternion.Euler(orbitAngles);
     }
 
-    void Update()
+    void OnValidate()
+    {
+        if (maxVerticalAngle < minVerticalAngle)
+        {
+            maxVerticalAngle = minVerticalAngle;
+        }
+        transform.localRotation = Quaternion.Euler(orbitAngles);
+    }
+
+    void LateUpdate()
     {
         UpdateFoucesPoint();
+        Quaternion lookRotation;
+        if (ManualRotation())
+        {
+            ConstrainAngls();
+            lookRotation = Quaternion.Euler(orbitAngles);
+        }
+        else
+        {
+            lookRotation = transform.localRotation;
+        }
         Vector3 lookDirection = Vector3.forward;
-        transform.localPosition = focusPoint - lookDirection * distance + Vector3.up * 4;
+        Vector3 lookPosition = focusPoint - lookDirection * distance + Vector3.up * 4;
+        transform.SetPositionAndRotation(lookPosition, lookRotation);
+    }
+
+    void ConstrainAngls()
+    {
+        orbitAngles.x = Mathf.Clamp(orbitAngles.x, minVerticalAngle, maxVerticalAngle);
+
+        if (orbitAngles.y < 0f)
+        {
+            orbitAngles.y += 360f;
+        }
+        else if (orbitAngles.y >= 360f)
+        {
+            orbitAngles.y -= 360f;
+        }
+    }
+
+    bool ManualRotation()
+    {
+        Vector2 input = new Vector2(
+            Input.GetAxis("Vertical Camera"),
+            Input.GetAxis("Horizontal Camera")
+        );
+        const float e = 0.001f;
+        if (input.x < -e || input.x > e || input.y < -e || input.y > e)
+        {
+            orbitAngles += rotationSpeed * Time.unscaledDeltaTime * input;
+            return true;
+        }
+        return false;
     }
 
     void UpdateFoucesPoint()
