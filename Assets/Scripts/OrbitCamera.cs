@@ -57,7 +57,7 @@ public class OrbitCamera : MonoBehaviour
         {
             lookRotation = transform.localRotation;
         }
-        Vector3 lookDirection = Vector3.forward;
+        Vector3 lookDirection =  lookRotation * Vector3.forward;
         Vector3 lookPosition = focusPoint - lookDirection * distance + Vector3.up * 4;
         transform.SetPositionAndRotation(lookPosition, lookRotation);
     }
@@ -78,17 +78,17 @@ public class OrbitCamera : MonoBehaviour
 
     bool ManualRotation()
     {
-        Vector2 input = new Vector2(
-            Input.GetAxis("Vertical Camera"),
-            Input.GetAxis("Horizontal Camera")
-        );
-        const float e = 0.001f;
-        if (input.x < -e || input.x > e || input.y < -e || input.y > e)
-        {
-            orbitAngles += rotationSpeed * Time.unscaledDeltaTime * input;
-            lastManualRotationTime = Time.unscaledTime;
-            return true;
-        }
+        // Vector2 input = new Vector2(
+        //     Input.GetAxis("Vertical Camera"),
+        //     Input.GetAxis("Horizontal Camera")
+        // );
+        // const float e = 0.001f;
+        // if (input.x < -e || input.x > e || input.y < -e || input.y > e)
+        // {
+        //     orbitAngles += rotationSpeed * Time.unscaledDeltaTime * input;
+        //     lastManualRotationTime = Time.unscaledTime;
+        //     return true;
+        // }
         return false;
     }
 
