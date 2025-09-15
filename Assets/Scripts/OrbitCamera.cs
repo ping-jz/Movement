@@ -1,4 +1,5 @@
 using System;
+using Unity.VisualScripting;
 using UnityEngine;
 
 [RequireComponent(typeof(Camera))]
@@ -18,9 +19,14 @@ public class OrbitCamera : MonoBehaviour
     float rotationSpeed = 90f;
     [SerializeField, Range(-89f, 89f)]
     float minVerticalAngle = -30f, maxVerticalAngle = 60f;
+    [SerializeField, Min(0f)]
+    float alignDelay = 5f;
+    [SerializeField, Range(0f, 90f)]
+    float alignSmoothRange = 45f;
 
     Vector2 orbitAngles = new Vector2(45f, 0f);
-    Vector3 focusPoint;
+    Vector3 focusPoint, previousFoucesPoint;
+    float lastManualRotationTime;
 
 
     void Awake()
@@ -42,7 +48,7 @@ public class OrbitCamera : MonoBehaviour
     {
         UpdateFoucesPoint();
         Quaternion lookRotation;
-        if (ManualRotation())
+        if (ManualRotation() || AutomaticRotation())
         {
             ConstrainAngls();
             lookRotation = Quaternion.Euler(orbitAngles);
@@ -80,13 +86,47 @@ public class OrbitCamera : MonoBehaviour
         if (input.x < -e || input.x > e || input.y < -e || input.y > e)
         {
             orbitAngles += rotationSpeed * Time.unscaledDeltaTime * input;
+            lastManualRotationTime = Time.unscaledTime;
             return true;
         }
         return false;
     }
 
+    bool AutomaticRotation()
+    {
+        if (Time.unscaledTime - lastManualRotationTime < alignDelay)
+        {
+            return false;
+        }
+
+        Vector2 movement = new Vector2(
+            focusPoint.x - previousFoucesPoint.x,
+            focusPoint.z - previousFoucesPoint.z
+        );
+        float movementDeltaSqr = movement.sqrMagnitude;
+        if (movementDeltaSqr < 0.0001f)
+        {
+            return false;
+        }
+
+        float headingAngle = GetAngle(movement / Mathf.Sqrt(movementDeltaSqr));
+        float deltaAbs = Mathf.Abs(Mathf.DeltaAngle(orbitAngles.y, headingAngle));
+        float rotationChange = rotationSpeed * Mathf.Min(Time.unscaledDeltaTime, movementDeltaSqr);
+        if (deltaAbs < alignSmoothRange)
+        {
+            rotationChange *= deltaAbs / alignSmoothRange;
+        }
+        else if (180f - deltaAbs < alignSmoothRange)
+        {
+            rotationChange *= (180f - deltaAbs) / alignSmoothRange;
+        }
+        orbitAngles.y = Mathf.MoveTowardsAngle(orbitAngles.y, headingAngle, rotationChange);
+        return true;
+    }
+
     void UpdateFoucesPoint()
     {
+        previousFoucesPoint = focusPoint;
         Vector3 targetPoint = focus.position;
         if (focusRadius > 0)
         {
@@ -115,7 +155,11 @@ public class OrbitCamera : MonoBehaviour
         }
 
     }
-
+    static float GetAngle(Vector2 direction)
+    {
+        float angle = Mathf.Acos(direction.y) * Mathf.Rad2Deg;
+        return direction.x < 0f ? 360f - angle : angle;
+    }
 
 
 }
