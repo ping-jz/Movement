@@ -1,5 +1,4 @@
 using System;
-using Unity.VisualScripting;
 using UnityEngine;
 
 [RequireComponent(typeof(Camera))]
@@ -27,10 +26,12 @@ public class OrbitCamera : MonoBehaviour
     Vector2 orbitAngles = new Vector2(45f, 0f);
     Vector3 focusPoint, previousFoucesPoint;
     float lastManualRotationTime;
+    Camera regularCamera;
 
 
     void Awake()
     {
+        regularCamera = GetComponent<Camera>();
         UpdateFoucesPoint();
         transform.localRotation = Quaternion.Euler(orbitAngles);
     }
@@ -57,8 +58,25 @@ public class OrbitCamera : MonoBehaviour
         {
             lookRotation = transform.localRotation;
         }
-        Vector3 lookDirection =  lookRotation * Vector3.forward;
+
+        //基础只是不过关，理解起来很困难
+        Vector3 lookDirection = lookRotation * Vector3.forward;
         Vector3 lookPosition = focusPoint - lookDirection * distance + Vector3.up * 4;
+
+        Vector3 rectOffset = lookDirection * regularCamera.nearClipPlane;
+        Vector3 rectPosition = lookPosition + rectOffset;
+        Vector3 castFrom = focus.position;
+        Vector3 castLine = rectPosition - castFrom;
+        float castDistance = castLine.magnitude;
+        Vector3 castDirection = castLine / castDistance;
+
+        if (Physics.BoxCast(
+            castFrom, CameraHalfExtends, castDirection, out RaycastHit hit,
+            lookRotation, castDistance))
+        {
+            rectPosition = castFrom + castDirection * hit.distance;
+            lookPosition = rectPosition - rectOffset;
+        }
         transform.SetPositionAndRotation(lookPosition, lookRotation);
     }
 
@@ -78,17 +96,17 @@ public class OrbitCamera : MonoBehaviour
 
     bool ManualRotation()
     {
-        // Vector2 input = new Vector2(
-        //     Input.GetAxis("Vertical Camera"),
-        //     Input.GetAxis("Horizontal Camera")
-        // );
-        // const float e = 0.001f;
-        // if (input.x < -e || input.x > e || input.y < -e || input.y > e)
-        // {
-        //     orbitAngles += rotationSpeed * Time.unscaledDeltaTime * input;
-        //     lastManualRotationTime = Time.unscaledTime;
-        //     return true;
-        // }
+        Vector2 input = new Vector2(
+            Input.GetAxis("Vertical Camera"),
+            Input.GetAxis("Horizontal Camera")
+        );
+        const float e = 0.001f;
+        if (input.x < -e || input.x > e || input.y < -e || input.y > e)
+        {
+            orbitAngles += rotationSpeed * Time.unscaledDeltaTime * input;
+            lastManualRotationTime = Time.unscaledTime;
+            return true;
+        }
         return false;
     }
 
@@ -155,6 +173,22 @@ public class OrbitCamera : MonoBehaviour
         }
 
     }
+
+    //这部分的数学知识缺失太多了，需要补充Games101和其相关的数学基础
+    Vector3 CameraHalfExtends
+    {
+        get
+        {
+            Vector3 halfExtends;
+            halfExtends.y =
+                regularCamera.nearClipPlane *
+                Mathf.Tan(0.5f * Mathf.Deg2Rad * regularCamera.fieldOfView);
+            halfExtends.x = halfExtends.y * regularCamera.aspect;
+            halfExtends.z = 0f;
+            return halfExtends;
+        }
+    }
+
     static float GetAngle(Vector2 direction)
     {
         float angle = Mathf.Acos(direction.y) * Mathf.Rad2Deg;

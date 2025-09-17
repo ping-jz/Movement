@@ -23,6 +23,8 @@ public class MovingSphere : MonoBehaviour
     float probeDistance = 1f;
     [SerializeField]
     LayerMask probeMask = -1, stairsMask = -1;
+    [SerializeField]
+    Transform playerInputSpace;
 
     float minGroundDotProduct, minStairDotProduct;
 
@@ -57,8 +59,26 @@ public class MovingSphere : MonoBehaviour
         playerInput.x = Input.GetAxis("Horizontal");
         playerInput.y = Input.GetAxis("Vertical");
         playerInput = Vector2.ClampMagnitude(playerInput, 1f);
-        //假设移动速度为每秒X米
-        desiredVelocity = new Vector3(playerInput.x, 0f, playerInput.y) * maxSpeed;
+        if (playerInputSpace)
+        {
+            //Although converting to world space makes the sphere move in the correct direction, 
+            // its forward speed is affected by the vertical orbit angle. 
+            // The further it deviates from horizontal the slower the sphere moves.
+            // 上面这段话没搞明白
+            Vector3 forward = playerInputSpace.forward;
+            forward.y = 0;
+            forward.Normalize();
+            Vector3 right = playerInputSpace.right;
+            right.y = 0;
+            right.Normalize();
+            desiredVelocity = (forward * playerInput.y + right * playerInput.x)* maxSpeed;
+        }
+        else
+        {
+            //假设移动速度为每秒X米
+            desiredVelocity = new Vector3(playerInput.x, 0f, playerInput.y) * maxSpeed;
+        }
+
 
         desiredJump |= Input.GetButtonDown("Jump");
 
